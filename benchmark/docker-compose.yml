@@ -1,0 +1,56 @@
+name: mairie-bench
+
+# Stack de comparaison PostgreSQL (relationnel) vs MongoDB (documentaire)
+# pour l'exposé sur la base de l'application de réservation de la Mairie de Lomé.
+#
+#   docker compose up -d        # démarre les deux bases
+#   docker compose down -v      # arrête et supprime les volumes (reset complet)
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: mairie_pg_bench
+    environment:
+      POSTGRES_USER: mairie
+      POSTGRES_PASSWORD: mairie2026
+      POSTGRES_DB: mairie_bench
+    ports:
+      - "5544:5432"          # hôte:conteneur — 5544 pour ne pas heurter un Postgres local
+    # Quelques réglages mémoire pour un bench plus représentatif
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "work_mem=64MB"
+      - "-c"
+      - "max_wal_size=4GB"
+      - "-c"
+      - "checkpoint_timeout=20min"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mairie -d mairie_bench"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mongo:
+    image: mongo:7
+    container_name: mairie_mongo_bench
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: mairie
+      MONGO_INITDB_ROOT_PASSWORD: mairie2026
+    ports:
+      - "27018:27017"        # hôte:conteneur — 27018 pour ne pas heurter un Mongo local
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  pgdata:
+  mongodata:
